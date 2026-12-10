@@ -1,4 +1,4 @@
-import { getToken, resetSession } from '../utils/identity'
+import { getToken, resetSession, getDemoUserId } from '../utils/identity'
 
 const API_BASE = ''
 
@@ -56,7 +56,14 @@ export class ApiError extends Error {
 
 function authHeader(): Record<string, string> {
   const token = getToken()
-  return token ? { Authorization: `Bearer ${token}` } : {}
+  const demoUserId = getDemoUserId()
+  // Support both JWT (new) and X-Demo-User (prototype)
+  if (token) {
+    return { Authorization: `Bearer ${token}` }
+  } else if (demoUserId) {
+    return { 'X-Demo-User': demoUserId }
+  }
+  return {}
 }
 
 /** Reset the expiredHandled flag when a new session is established. */

@@ -4,7 +4,7 @@ import { api } from '../api/client'
 import { EmptyState, ErrorState } from '../components/ui/PageState'
 import { Button } from '../components/ui/Button'
 import { useState } from 'react'
-import { Loader2, MapPin } from 'lucide-react'
+import { Loader2, MapPin, CalendarDays, X } from 'lucide-react'
 
 interface EventDetail {
   id: number
@@ -25,6 +25,12 @@ interface Team {
   eventId: number
 }
 
+interface JoinResponse {
+  status: string
+  eventId: number
+  studentId: number
+}
+
 export default function EventDetailPage() {
   const { id } = useParams<{ id: string }>()
   const queryClient = useQueryClient()
@@ -35,6 +41,33 @@ export default function EventDetailPage() {
     queryKey: ['event', id],
     queryFn: () => api.get<EventDetail>(`/events/${id}`),
     enabled: !!id,
+  })
+
+  // Check if user has joined this event
+  const { data: myRsvps = [] } = useQuery({
+    queryKey: ['my-rsvps'],
+    queryFn: () => api.get<{ eventId: number }[]>('/events/my'),
+  })
+
+  const hasJoined = myRsvps.some(r => r.eventId === Number(id))
+
+  // Join/Leave event mutation
+  const joinMutation = useMutation({
+    mutationFn: () => api.post<JoinResponse>(`/events/${id}/join`, {}),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['event', id] })
+      queryClient.invalidateQueries({ queryKey: ['my-rsvps'] })
+      queryClient.invalidateQueries({ queryKey: ['events'] })
+    },
+  })
+
+  const leaveMutation = useMutation({
+    mutationFn: () => api.post<JoinResponse>(`/events/${id}/leave`, {}),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['event', id] })
+      queryClient.invalidateQueries({ queryKey: ['my-rsvps'] })
+      queryClient.invalidateQueries({ queryKey: ['events'] })
+    },
   })
 
   // Team creation mutation
@@ -261,8 +294,32 @@ export default function EventDetailPage() {
         </div>
       )}
 
+      {/* Join/Leave Event Section */}
       <div className="mt-4 flex items-center gap-3">
-        <Button variant="accent">Join Event</Button>
+        {(joinMutation.isPending || leaveMutation.isPending) ? (
+          <Button variant="accent" disabled>
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            Processing…
+          </Button>
+        ) : hasJoined ? (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => leaveMutation.mutate()}
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+            Leave Event
+          </Button>
+        ) : (
+          <Button
+            variant="accent"
+            size="sm"
+            onClick={() => joinMutation.mutate()}
+          >
+            <CalendarDays className="h-4 w-4" aria-hidden="true" />
+            Join Event
+          </Button>
+        )}
         <Button variant="outline">View Organizers</Button>
       </div>
     </div>
