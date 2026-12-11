@@ -34,6 +34,7 @@ const ID_KEY = 'authUserId'
 const ROLE_KEY = 'authUserRole'
 const NAME_KEY = 'authUserName'
 const PROFILE_KEY = 'authProfileId'
+const DEMO_USER_KEY = 'x-demo-user'
 
 /** The display/route snapshot, as one immutable value. */
 export interface Session {
@@ -178,6 +179,27 @@ export function getToken(): string | null {
   return raw && raw.trim() !== '' ? raw : null
 }
 
+/** Prototype demo user ID (X-Demo-User header), or null. */
+export function getDemoUserId(): string | null {
+  if (typeof localStorage === 'undefined') return null
+  const raw = localStorage.getItem(DEMO_USER_KEY)
+  return raw && raw.trim() !== '' ? raw : null
+}
+
+/** Set the demo user ID for prototype testing. */
+export function setDemoUserId(demoUserId: string): void {
+  if (typeof localStorage === 'undefined') return
+  localStorage.setItem(DEMO_USER_KEY, demoUserId)
+  notify()
+}
+
+/** Clear the demo user ID. */
+export function clearDemoUserId(): void {
+  if (typeof localStorage === 'undefined') return
+  localStorage.removeItem(DEMO_USER_KEY)
+  notify()
+}
+
 /** The auth account id (User.id), or null. */
 export function getId(): string | null {
   return snapshot?.userId ?? null
@@ -248,6 +270,7 @@ export function clearSession(): void {
   localStorage.removeItem(ROLE_KEY)
   localStorage.removeItem(NAME_KEY)
   localStorage.removeItem(PROFILE_KEY)
+  localStorage.removeItem(DEMO_USER_KEY)
   notify()
 }
 
